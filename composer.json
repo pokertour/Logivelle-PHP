@@ -2,6 +2,7 @@
     "name": "logivelle/php",
     "description": "Lightweight PHP client for Logivelle multi-stream ingestion",
     "type": "library",
+    "license": "proprietary",
     "require": {
         "php": "^8.2",
         "ext-curl": "*",

@@ -2,11 +2,15 @@
 
 Send structured events to [Logivelle](https://github.com/pokertour/Logivelle) from server-side PHP 8.2+ with cURL and mbstring. No framework or background service is required. Laravel 13 users can install [Logivelle Laravel](https://github.com/pokertour/Logivelle-Laravel) instead. Use one sender per event to avoid duplicates.
 
-## Install from GitHub
+[![Packagist](https://img.shields.io/packagist/v/logivelle/php)](https://packagist.org/packages/logivelle/php)
+[![License](https://img.shields.io/badge/license-proprietary-lightgrey)](LICENSE)
+
+## Install from Packagist
+
+Run this in your PHP project root. For Laravel 13, install only `logivelle/laravel`.
 
 ```sh
-composer config repositories.logivelle-php vcs https://github.com/pokertour/Logivelle-PHP
-composer require 'logivelle/php:^0.1'
+composer require logivelle/php
 ```
 
 In Logivelle, create API-enabled streams under **Streams and settings**. Store one key per destination in your secret manager. Stream aliases are local names. The key determines the receiving stream.
@@ -77,3 +81,8 @@ The buffer contains plaintext redacted events. Protect the volume. The SDK masks
 ## Test
 
 Run `composer install` and `composer test`. Use `TEST_SIGNING=1 composer test` with OpenSSL 3.5+ and sodium for signature verification. Tests start a disposable loopback HTTP receiver.
+
+
+## License
+
+Like Logivelle, this SDK is [proprietary](LICENSE). Check the applicable permissions before using or distributing it.
