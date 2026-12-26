@@ -1,1 +1,79 @@
-# Logivelle-PHP
+# Logivelle PHP
+
+Send structured events to [Logivelle](https://github.com/pokertour/Logivelle) from server-side PHP 8.2+ with cURL and mbstring. No framework or background service is required. Laravel 13 users can install [Logivelle Laravel](https://github.com/pokertour/Logivelle-Laravel) instead. Use one sender per event to avoid duplicates.
+
+## Install from GitHub
+
+```sh
+composer config repositories.logivelle-php vcs https://github.com/pokertour/Logivelle-PHP
+composer require 'logivelle/php:^0.1'
+```
+
+In Logivelle, create API-enabled streams under **Streams and settings**. Store one key per destination in your secret manager. Stream aliases are local names. The key determines the receiving stream.
+
+```php
+require 'vendor/autoload.php';
+
+use Logivelle\Sdk\Client;
+
+$logs = new Client(
+    url: (string) getenv('LOGIVELLE_URL'),
+    streams: [
+        'app' => (string) getenv('LOGIVELLE_KEY_APP'),
+        'security' => (string) getenv('LOGIVELLE_KEY_SECURITY'),
+        'schedule' => (string) getenv('LOGIVELLE_KEY_SCHEDULE'),
+    ],
+    environment: 'production',
+    mask: ['email', 'phone'],
+);
+
+$id = bin2hex(random_bytes(16));
+$logs->send('Checkout started', requestId: $id, tags: ['route' => 'checkout']);
+$logs->send('Login failed', 'warning', 'security', ['reason' => 'bad_password'], $id);
+$logs->send('Backup completed', stream: 'schedule');
+try {
+    // Your application code
+} catch (Throwable $e) {
+    $logs->capture($e, requestId: $id);
+    throw $e;
+}
+```
+
+Use an HTTPS origin without a path. Only 127.0.0.1 permits plain HTTP for local tests. Requests are synchronous with a 1500 ms default cURL timeout, no redirects and no inline retries. Use a worker if latency is critical. HTTP 201 returns `sent` even if a server rule subsequently excludes the event. Other results include `configuration`, `invalid`, `http_401` or another HTTP code, `retry`, `queued`, `full` and `failed`. Missing destinations never fall back to another stream.
+
+## Signing and mTLS
+
+Replace each plain key with an array as needed.
+
+```php
+'security' => ['key' => getenv('LOGIVELLE_KEY_SECURITY'), 'mode' => 'hybrid', 'dir' => '/run/secrets/logivelle/security'],
+```
+
+| Mode | Files in the private directory |
+| --- | --- |
+| standard | None |
+| signed | ed.pem |
+| strict | ed.pem, client.crt, client.key |
+| hybrid | ed.pem, ml.pem |
+| hybrid_strict | ed.pem, ml.pem, client.crt, client.key |
+
+Signing requires Linux, proc_open, a trusted openssl CLI on PATH and unencrypted PEM keys readable only by the sender. Hybrid mode requires OpenSSL 3.5+ on both ends. Generate a fresh pair in a **new** private directory, once per sender identity. Keep clocks synchronized.
+
+```sh
+umask 077
+dir=/run/secrets/logivelle/security
+mkdir -m 700 "$dir" && openssl genpkey -algorithm ED25519 -out "$dir/ed.pem" && openssl genpkey -algorithm ML-DSA-65 -out "$dir/ml.pem"
+php -r 'require "vendor/autoload.php"; print_r(Logivelle\Sdk\Signer::publicKeys($argv[1], true));' "$dir"
+```
+
+Provision persistent keys in production. Register only the printed public keys in the corresponding stream. For signed-only use, omit ML generation and pass false. For strict modes configure the client certificate at the trusted TLS proxy and in Logivelle. Both hybrid signatures authenticate the same event. HTTPS provides transport confidentiality.
+
+## Buffer and privacy
+
+Set the optional constructor argument `buffer` to an absolute, private directory (0700) outside the web root on a persistent local volume with PDO SQLite. Run `$logs->flush(20)` every minute with identical settings. Returns sent, dropped and pending counts. Only transport failures, HTTP 408, 429 and 5xx are retried. The first retry is due immediately, then backoff grows from 30 seconds to one hour. Replays use fresh signatures. A changed URL, alias or key leaves old entries undelivered. Entries expire after 24 hours on push or flush. Capacity is 1000 events of up to 64 KiB each. Delivery may duplicate after an ambiguous response.
+
+The buffer contains plaintext redacted events. Protect the volume. The SDK masks common secret fields recursively and some inline credentials, omits object contents and sends exception class, file basename and line without a stack trace. Free text can still contain personal data. Never pass secrets, cookies or full request bodies. Use allowlisted context and configure Logivelle privacy rules. Message length is limited to 4000 characters. Context and tags are limited to six levels and 100 entries per array.
+
+## Test
+
+Run `composer install` and `composer test`. Use `TEST_SIGNING=1 composer test` with OpenSSL 3.5+ and sodium for signature verification. Tests start a disposable loopback HTTP receiver.
