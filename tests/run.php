@@ -20,6 +20,11 @@ check(! str_contains(file_get_contents("$dir/events.sqlite"), 'private-data'), '
 unlink("$dir/status");
 check((new Client($url, ['app' => 'different'], buffer: $dir))->flush()['sent'] === 0, 'no rerouting');
 check($client->flush() === ['sent' => 1, 'dropped' => 0, 'pending' => 0], 'recovery');
+$prepared = $client->prepare('test', context: ['password' => 'private-data']);
+check(! str_contains($prepared,'private-data'), 'mask before serialization');
+check($client->sendPrepared('app', [$prepared,$prepared]) === 'sent', 'batch');
+check($client->sendPrepared('app', array_fill(0,51,$prepared)) === 'invalid', 'batch limit');
+check($client->deployment('git-123') === 'sent', 'deployment');
 if (getenv('TEST_SIGNING')) {
     foreach (['ed' => 'ED25519', 'ml' => 'ML-DSA-65'] as $name => $algorithm) {
         $p = proc_open(['openssl', 'genpkey', '-algorithm', $algorithm, '-out', "$dir/$name.pem"], [STDIN, STDOUT, STDERR], $pipes);

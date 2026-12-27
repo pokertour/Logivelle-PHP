@@ -85,3 +85,9 @@ Run `composer install` and `composer test`. Use `TEST_SIGNING=1 composer test` w
 ## License
 
 The original code and documentation are available under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions of the software. Third-party components retain their own licenses. See the [Logivelle name and logo policy](https://github.com/pokertour/Logivelle/blob/main/TRADEMARKS.md).
+
+## Batches and deployments (0.1.3)
+
+Call `$client->prepare('Order saved', context: ['order' => 42])` for each event. Discard null results. Pass only those masked JSON strings to `$client->sendPrepared('app', $events)`. Never supply untrusted JSON directly. Limit each request to 50 events and 512 KiB including the wrapper. A batch has one destination and one HTTP result. Transient failures use the optional local buffer per event. A full buffer can accept only part of a batch. Use the third argument false when another queue owns retries.
+
+After successful deployment call `$client->deployment('git-abc123', 'app')` once. This synchronous call returns a status and uses the configured environment. All endpoints use the selected stream's authentication and sign the actual endpoint path.

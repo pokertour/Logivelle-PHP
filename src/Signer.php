@@ -52,7 +52,7 @@ final class Signer
         return $keys;
     }
 
-    public static function headers(string $dir, bool $hybrid, string $token, string $body): array
+    public static function headers(string $dir, bool $hybrid, string $token, string $body, string $path = Client::PATH): array
     {
         $time = time();
         $nonce = bin2hex(random_bytes(16));
@@ -61,7 +61,7 @@ final class Signer
             $keys = self::publicKeys($dir, true);
             $parts = ['logivelle-hybrid-v1', $keys['ed'], hash('sha256', base64_decode($keys['ml']))];
         }
-        $message = implode("\n", [...$parts, 'logivelle-v1', 'POST', Client::PATH, 'application/json',
+        $message = implode("\n", [...$parts, 'logivelle-v1', 'POST', $path, 'application/json',
             hash('sha256', $token), $time, $nonce, hash('sha256', $body)]);
         $sign = fn (string $file) => self::run(['pkeyutl', '-sign', '-rawin', '-inkey', $file, '-passin', 'pass:'], $message);
         $headers = [

@@ -3,7 +3,7 @@
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     return;
 }
-if ($_SERVER['REQUEST_URI'] !== '/api/v1/events' || $_SERVER['CONTENT_TYPE'] !== 'application/json') {
+if (! in_array($_SERVER['REQUEST_URI'], ['/api/v1/events', '/api/v1/events/batch', '/api/v1/deployments'], true) || $_SERVER['CONTENT_TYPE'] !== 'application/json') {
     http_response_code(400);
 
     return;
