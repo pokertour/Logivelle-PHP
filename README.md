@@ -43,6 +43,8 @@ try {
 }
 ```
 
+**Use as many streams as you need.** The example aliases are optional. For a standard billing stream, create the destination in Logivelle, store its own key on the server and add `'billing' => (string) getenv('LOGIVELLE_KEY_BILLING')` to the streams array. Send `$logs->send('Invoice paid', stream: 'billing')` and verify the receipt in billing. Repeat for each destination. Choose aliases in trusted server code and configure signing per stream where required.
+
 Use an HTTPS origin without a path. Only 127.0.0.1 permits plain HTTP for local tests. Requests are synchronous with a 1500 ms default cURL timeout, no redirects and no inline retries. Use a worker if latency is critical. HTTP 201 returns `sent` even if a server rule subsequently excludes the event. Other results include `configuration`, `invalid`, `http_401` or another HTTP code, `retry`, `queued`, `full` and `failed`. Missing destinations never fall back to another stream.
 
 ## Signing and mTLS
